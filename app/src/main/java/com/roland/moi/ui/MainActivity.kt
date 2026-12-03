@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,14 +38,12 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.roland.moi.data.PinManager
 import com.roland.moi.data.Store
-import com.roland.moi.shield.ShieldService
 
 class MainActivity : FragmentActivity() {
 
     private var locked by mutableStateOf(true)
     private var hasPin by mutableStateOf(false)
     private var changingPin by mutableStateOf(false)
-    private var shieldOn by mutableStateOf(false)
     private var tab by mutableIntStateOf(0)
     private val nav = Nav()
     private var stoppedAt = 0L
@@ -55,8 +52,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Rien de MOI n'apparaît dans les captures ni dans les apps récentes
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         hasPin = PinManager.hasPin(this)
         openRunIfAsked(intent)
         setContent { MoiTheme { Root() } }
@@ -79,14 +74,10 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > 30_000) locked = true
-        shieldOn = ShieldService.isEnabled(this)
     }
 
     override fun onResume() {
         super.onResume()
-        runCatching { com.roland.moi.shield.ShieldGuard.ensure(this) }
-        runCatching { com.roland.moi.shield.ShieldGuard.schedule(this) }
-        shieldOn = ShieldService.isEnabled(this)
     }
 
     override fun onStop() {
@@ -143,13 +134,11 @@ class MainActivity : FragmentActivity() {
         }
         when (val r = nav.current) {
             null -> Tabs(d)
-            Route.Liberte -> LiberteScreen(d, shieldOn, nav)
+            Route.Liberte -> LiberteScreen(d, nav)
             Route.Run -> RunScreen(d, nav)
             is Route.RunView -> RunViewScreen(d, r.id, nav)
             Route.Habits -> HabitsScreen(d, nav)
-            Route.ShieldSettings -> ShieldSettingsScreen(d, shieldOn, nav)
             Route.Settings -> SettingsScreen(d, nav, onChangePin = { changingPin = true })
-            Route.Protection -> ProtectionScreen(d, nav)
             Route.HabitsEdit -> HabitsEditScreen(d, nav)
             is Route.Section -> SectionScreen(d, r.key, nav)
             is Route.EntryView -> EntryViewScreen(d, r.id, nav)
@@ -162,7 +151,6 @@ class MainActivity : FragmentActivity() {
             Route.Sos -> SosScreen(d, nav)
             Route.Breathe -> BreatheScreen(nav)
             Route.SelfTalk -> SelfTalkScreen(d, nav)
-            Route.Relapses -> RelapsesScreen(d, nav)
             Route.Pushups -> PushupProgramScreen(d, nav)
             Route.Ventre -> VentreScreen(d, nav)
             is Route.Year -> YearScreen(d, r.year, nav)
@@ -174,8 +162,8 @@ class MainActivity : FragmentActivity() {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 when (tab) {
-                    0 -> HomeScreen(d, shieldOn, nav, onTab = { tab = it })
-                    1 -> LiberteScreen(d, shieldOn, nav, asTab = true)
+                    0 -> HomeScreen(d, nav, onTab = { tab = it })
+                    1 -> LiberteScreen(d, nav, asTab = true)
                     2 -> SportScreen(d, nav)
                     else -> MaVieScreen(d, nav)
                 }

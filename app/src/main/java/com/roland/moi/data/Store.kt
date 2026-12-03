@@ -103,15 +103,6 @@ object Store {
 
     fun recordResisted() = update { it.copy(resistCount = it.resistCount + 1) }
 
-    fun recordRelapse(what: String, trigger: String) = update {
-        val streak = currentStreakMs(it)
-        it.copy(
-            relapses = it.relapses + Relapse(System.currentTimeMillis(), streak, what, trigger),
-            bestStreakMs = maxOf(it.bestStreakMs, streak),
-            streakStart = System.currentTimeMillis(),
-        )
-    }
-
     /** L'engagement du jour (on garde un peu plus d'un an d'historique). */
     fun pledgeToday() = update { it.copy(pledgeDays = (it.pledgeDays + Dates.dayKey()).sorted().takeLast(400).toSet()) }
 

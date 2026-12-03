@@ -105,7 +105,6 @@ private fun StatsCard(s: Stats) {
         SectionLabel("En chiffres")
         Spacer(Modifier.height(8.dp))
         StatLine("🛡️", "Liberté", "${s.libertyDays} jours")
-        StatLine("⚔️", "Tentations repoussées par le Bouclier", "${s.temptations}")
         StatLine("🔥", "Séances de sport", "${s.runs}")
         StatLine("💪", "Pompes", "${s.pompes}")
         StatLine("🪢", "Corde à sauter", "${s.corde} min")

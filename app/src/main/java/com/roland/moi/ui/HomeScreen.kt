@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
@@ -53,7 +52,7 @@ import com.roland.moi.run.RunTracker
 
 /** Onglet « Aujourd'hui » : l'essentiel de la journée, d'un coup d'œil. */
 @Composable
-fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
+fun HomeScreen(d: AppData, nav: Nav, onTab: (Int) -> Unit) {
     val now = System.currentTimeMillis()
     val today = Dates.dayKey()
     val todayQuote = Quotes.today(d)
@@ -88,12 +87,6 @@ fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
 
         // ---- Liberté ----
         HeroCard(Modifier.clickable { onTab(1) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Shield, null, tint = if (shieldOn) Success else Neon, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (shieldOn) "Bouclier actif" else "Bouclier désactivé", color = if (shieldOn) Success else Neon, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            }
-            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("$libDays", color = TextMain, fontSize = 64.sp, fontFamily = Display, fontWeight = FontWeight.Bold, lineHeight = 66.sp)
                 Spacer(Modifier.width(8.dp))

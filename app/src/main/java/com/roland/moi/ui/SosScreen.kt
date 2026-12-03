@@ -85,7 +85,7 @@ fun BreatheScreen(nav: Nav) {
 @Composable
 fun SelfTalkScreen(d: AppData, nav: Nav) {
     Page("Mes mots", onBack = { nav.back() }) {
-        Words(d, button = "Modifier mon message et mon verset") { nav.go(Route.ShieldSettings) }
+        Words(d, button = "Fermer") { nav.back() }
     }
 }
 

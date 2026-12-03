@@ -95,9 +95,9 @@ enum class Section(
         empty = "Garde tes meilleurs souvenirs, avec une photo et une date.",
     ),
     LETTRES(
-        "lettres", "Lettres à moi-même", "✉️", "Le Bouclier te les montre dans les moments faibles",
+        "lettres", "Lettres à moi-même", "✉️", "Relis-les dans les moments faibles",
         "Titre", "Ma lettre",
-        empty = "Écris à l'homme qui sera tenté. Le Bouclier lui lira ta lettre.",
+        empty = "Écris à l'homme qui sera tenté. Relis ta lettre quand la vague monte.",
     ),
     CAPSULES(
         "capsules", "Capsule temporelle", "⏳", "Des lettres à ouvrir dans le futur",

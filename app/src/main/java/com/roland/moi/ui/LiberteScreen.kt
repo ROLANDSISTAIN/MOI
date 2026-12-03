@@ -47,17 +47,15 @@ import com.roland.moi.data.AppData
 import com.roland.moi.data.Dates
 import com.roland.moi.data.Store
 import com.roland.moi.notify.Reminders
-import com.roland.moi.shield.Keywords
 import kotlinx.coroutines.delay
 import java.util.Calendar
 
 
 @Composable
-fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = false) {
+fun LiberteScreen(d: AppData, nav: Nav, asTab: Boolean = false) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
-    var showRelapse by remember { mutableStateOf(false) }
     var showPledge by remember { mutableStateOf(false) }
     var showGoal by remember { mutableStateOf(false) }
     var showReminder by remember { mutableStateOf(false) }
@@ -108,11 +106,9 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
 
         // ---- Actions ----
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile("↺", "Rechute", Modifier.weight(1f)) { showRelapse = true }
             ActionTile(if (pledged) "✓" else "✋", if (pledged) "Engagé" else "Engagement", Modifier.weight(1f), highlight = pledged) {
                 showPledge = true
             }
-            ActionTile("🛡️", "Bouclier", Modifier.weight(1f)) { nav.go(Route.ShieldSettings) }
         }
 
         // ---- Bouton panique ----
@@ -126,29 +122,8 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
             Text("⚠️  Bouton panique", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        // ---- Bouclier désactivé ----
-        if (!shieldOn) {
-            Card(Modifier.border(1.dp, Danger, RoundedCornerShape(18.dp))) {
-                SectionLabel("Bouclier désactivé")
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Active « MOI — Bouclier » dans Accessibilité pour qu'il te protège dans tous tes navigateurs, même en navigation privée.",
-                    color = TextMain, fontSize = 14.sp, lineHeight = 20.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton("Activer le Bouclier", Modifier.fillMaxWidth()) {
-                    ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }
-        }
-
         // ---- Outils ----
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ListRow(
-                "📖", "Mes rechutes et leçons",
-                if (d.relapses.isEmpty()) "Aucune rechute enregistrée" else "${d.relapses.size} au total",
-                trailing = "›",
-            ) { nav.go(Route.Relapses) }
             ListRow(
                 "⏰", "Rappel d'engagement",
                 if (d.pledgeOn) "Chaque jour à ${Dates.time(d.pledgeTime)}" else "Désactivé",
@@ -206,8 +181,6 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
         }
         Spacer(Modifier.height(8.dp))
     }
-
-    if (showRelapse) RelapseDialog(onDismiss = { showRelapse = false })
 
     if (showPledge) AlertDialog(
         onDismissRequest = { showPledge = false },
@@ -303,29 +276,6 @@ private fun ActionTile(icon: String, label: String, modifier: Modifier, highligh
     }
 }
 
-/** Toutes les rechutes, de la plus récente à la plus ancienne, avec ce qu'elles ont appris. */
-@Composable
-fun RelapsesScreen(d: AppData, nav: Nav) {
-    Page("Mes rechutes et leçons", onBack = { nav.back() }) {
-        if (d.relapses.isEmpty()) {
-            EmptyState("Aucune rechute enregistrée. Continue comme ça.")
-        } else {
-            d.relapses.reversed().forEach { r ->
-                Card {
-                    Text(formatDate(r.time) + " · après " + formatStreak(r.streakMs), color = TextDim, fontSize = 12.sp)
-                    if (r.trigger.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text("Déclencheur : ${r.trigger}", color = Accent, fontSize = 13.sp)
-                    }
-                    if (r.what.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(r.what, color = TextMain, fontSize = 14.sp, lineHeight = 20.sp)
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
@@ -379,73 +329,4 @@ private fun WeakMoments(times: List<Long>) {
             Text("${buckets[i]}", color = TextDim, fontSize = 12.sp, modifier = Modifier.width(36.dp).padding(start = 8.dp))
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RelapseDialog(onDismiss: () -> Unit) {
-    var what by remember { mutableStateOf("") }
-    var trigger by remember { mutableStateOf("") }
-    var site by remember { mutableStateOf("") }
-    val triggers = listOf("Ennui", "Solitude", "Stress", "Fatigue / tard le soir", "Perte en trading", "Réseaux sociaux", "Colère", "Tristesse", "Autre")
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Surface1,
-        title = { Text("Ce n'est pas la fin.", color = Accent, fontFamily = Display) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    "Une chute n'efface pas le chemin parcouru. Apprends d'elle : qu'est-ce qui s'est passé ?",
-                    color = TextMain, fontSize = 14.sp, lineHeight = 20.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text("Le déclencheur", color = TextDim, fontSize = 12.sp)
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    triggers.forEach { t ->
-                        FilterChip(
-                            selected = trigger == t,
-                            onClick = { trigger = if (trigger == t) "" else t },
-                            label = { Text(t, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Accent, selectedLabelColor = OnAccent,
-                                labelColor = TextMain,
-                            ),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = what, onValueChange = { what = it },
-                    label = { Text("Ce qui s'est passé, ce que je ferai autrement") },
-                    modifier = Modifier.fillMaxWidth(), minLines = 3,
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = site, onValueChange = { site = it }, singleLine = true,
-                    label = { Text("Par quel site ou quel mot ? (facultatif)") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Écris juste son nom : le Bouclier le bloquera dès maintenant, pour que cette porte reste fermée.",
-                    color = TextDim, fontSize = 12.sp, lineHeight = 16.sp,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                Store.recordRelapse(what.trim(), trigger)
-                val w = Keywords.cleanExtra(site)
-                if (Keywords.compact(w).length >= 4) Store.update { cur ->
-                    if (cur.shieldExtraWords.any { Keywords.compact(it) == Keywords.compact(w) }) cur
-                    else cur.copy(shieldExtraWords = cur.shieldExtraWords + w)
-                }
-                onDismiss()
-            }) {
-                Text("Recommencer à zéro", color = Accent)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler", color = TextDim) } },
-    )
 }
