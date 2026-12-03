@@ -144,13 +144,6 @@ fun SportScreen(d: AppData, nav: Nav) {
             },
             if (pDay in 1..PushupPlan.DAYS) "$pDay/30" else "",
         ) { nav.go(Route.Pushups) }
-        ListRow(
-            Icons.Outlined.LocalFireDepartment,
-            "Perte de poids",
-            "Séance ventre ${VentreSeance.doneThisWeek(d)}/${VentreSeance.PER_WEEK} cette semaine · repas · mesures",
-            d.bodyLogs.lastOrNull { it.weight > 0 }?.let { fmtNum(it.weight) + " kg" } ?: "",
-            tint = Neon,
-        ) { nav.go(Route.Ventre) }
 
         SectionLabel("Mes chiffres")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

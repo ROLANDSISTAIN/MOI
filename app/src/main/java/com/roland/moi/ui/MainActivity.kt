@@ -163,7 +163,6 @@ class MainActivity : FragmentActivity() {
             Route.Breathe -> BreatheScreen(nav)
             Route.SelfTalk -> SelfTalkScreen(d, nav)
             Route.Pushups -> PushupProgramScreen(d, nav)
-            Route.Ventre -> VentreScreen(d, nav)
             is Route.Year -> YearScreen(d, r.year, nav)
         }
     }

@@ -104,32 +104,6 @@ fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
             NeonButton("Je suis tenté", Modifier.fillMaxWidth()) { nav.go(Route.Sos) }
         }
 
-        // ---- Sport du jour ----
-        val todays = d.runs.filter { Dates.dayKey(it.date) == today }
-        val pompes = todays.filter { it.kind == Run.KIND_POMPES }.sumOf { it.count }
-        val km = todays.filter { it.kind == Run.KIND_COURSE }.sumOf { it.km }
-        val ventre = VentreSeance.doneToday(d)
-        val pDay = PushupPlan.dayIndex(d)
-        SectionLabel("Sport du jour")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile(RunTracker.km(km), "km courus", Modifier.weight(1f).clickable { nav.go(Route.Run) }, if (km > 0) AccentSoft else TextMain)
-            StatTile("$pompes", "pompes", Modifier.weight(1f).clickable { nav.go(Route.Pushups) }, if (pompes > 0) AccentSoft else TextMain)
-            StatTile(if (ventre) "✓" else "–", "séance ventre", Modifier.weight(1f).clickable { nav.go(Route.Ventre) }, if (ventre) Success else TextMain)
-        }
-        val isSaturday = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SATURDAY
-        ListRow(
-            Icons.Outlined.DirectionsRun, "Course",
-            if (isSaturday) "Séance du samedi · suivi GPS" else "Prochaine séance : samedi",
-        ) { nav.go(Route.Run) }
-        if (pDay in 1..PushupPlan.DAYS) {
-            ListRow(Icons.Outlined.FitnessCenter, "Pompes · jour $pDay", PushupPlan.summary(pDay), "$pDay/30") { nav.go(Route.Pushups) }
-        }
-        if (!ventre) {
-            ListRow(Icons.Outlined.LocalFireDepartment, "Séance ventre", "${VentreSeance.minutes} min de fractionné · ${VentreSeance.doneThisWeek(d)}/${VentreSeance.PER_WEEK} cette semaine", tint = Neon) {
-                nav.go(Route.Ventre)
-            }
-        }
-
         // ---- Parole du jour ----
         Card {
             SectionLabel("Parole du jour")

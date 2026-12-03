@@ -20,7 +20,6 @@ sealed class Route {
     data object Breathe : Route()
     data object SelfTalk : Route()
     data object Pushups : Route()
-    data object Ventre : Route()
     data object Run : Route()
     data class RunView(val id: String) : Route()
     data object Habits : Route()
