@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -18,6 +20,33 @@ import com.roland.moi.data.Store
 class ShieldService : AccessibilityService() {
 
     private var cooldownUntil = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending = false
+
+    /**
+     * Délai de grâce : le texte interdit est détecté, mais le Bouclier attend quelques secondes.
+     * Si tu l'effaces ou changes d'onglet pendant ce temps, rien ne se passe.
+     * S'il est toujours là après le délai, le Bouclier ferme.
+     */
+    private fun detect(word: String) {
+        if (pending) return
+        pending = true
+        handler.postDelayed({
+            pending = false
+            runCatching {
+                if (ShieldActivity.showing) return@runCatching
+                val root = rootInActiveWindow ?: return@runCatching
+                val pkg = root.packageName?.toString() ?: return@runCatching
+                if (pkg == packageName) return@runCatching
+                val again = when {
+                    pkg in Keywords.socialApps -> scanSocialRoot(root)
+                    isBrowser(pkg) -> scanRoot(root)
+                    else -> null
+                }
+                if (again != null) trigger(again)
+            }
+        }, GRACE_MS)
+    }
     private var lastScan = 0L
     private var lastGuardScan = 0L
 
@@ -76,13 +105,13 @@ class ShieldService : AccessibilityService() {
         }
 
         if (pkg in Keywords.socialApps) {
-            if (Store.data.value.socialShield && now >= cooldownUntil && !ShieldActivity.showing) social(e, now)
+            if (Store.data.value.socialShield && now >= cooldownUntil && !ShieldActivity.showing && !pending) social(e, now)
             return
         }
 
         refreshBrowsers(now)
         if (!isBrowser(pkg)) return
-        if (now < cooldownUntil || ShieldActivity.showing) return
+        if (now < cooldownUntil || ShieldActivity.showing || pending) return
 
         // Option : bloquer les navigateurs avec VPN intégré (ils contournent le DNS)
         if (Store.data.value.blockVpnBrowsers && pkg in Keywords.vpnBrowsers &&
@@ -97,13 +126,13 @@ class ShieldService : AccessibilityService() {
             e.text?.forEach { append(it).append(' ') }
             e.contentDescription?.let { append(it) }
         }
-        Keywords.match(eventText)?.let { trigger(it); return }
+        Keywords.match(eventText)?.let { detect(it); return }
 
         // 2) La barre d'adresse (limité pour économiser la batterie)
         if (now - lastScan < 350) return
         lastScan = now
         val root = rootInActiveWindow ?: return
-        scanRoot(root)?.let { trigger(it) }
+        scanRoot(root)?.let { detect(it) }
     }
 
     // ---------- Apps sociales (Facebook, Instagram, TikTok, Telegram…) ----------
@@ -117,13 +146,17 @@ class ShieldService : AccessibilityService() {
             val hint = if (android.os.Build.VERSION.SDK_INT >= 26) src?.hintText?.toString() else null
             if (Keywords.isSearchField(src?.viewIdResourceName, hint)) {
                 val typed = e.text?.joinToString(" ") ?: src?.text?.toString()
-                Keywords.match(typed)?.let { trigger(it); return }
+                Keywords.match(typed)?.let { detect(it); return }
             }
         }
         // 2) Les liens ouverts dans le navigateur intégré (l'adresse affichée en haut)
         if (now - lastSocialScan < 1500) return
         lastSocialScan = now
         val root = rootInActiveWindow ?: return
+        scanSocialRoot(root)?.let { detect(it) }
+    }
+
+    private fun scanSocialRoot(root: AccessibilityNodeInfo): String? {
         var visited = 0
         val stack = ArrayDeque<AccessibilityNodeInfo>()
         stack.add(root)
@@ -132,13 +165,14 @@ class ShieldService : AccessibilityService() {
             visited++
             val text = n.text?.toString()
             if (text != null && text.length in 4..300) {
-                Keywords.matchDomain(text)?.let { trigger(it); return }
+                Keywords.matchDomain(text)?.let { return it }
                 if (n.isEditable && Keywords.isSearchField(n.viewIdResourceName, null)) {
-                    Keywords.match(text)?.let { trigger(it); return }
+                    Keywords.match(text)?.let { return it }
                 }
             }
             for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(it) }
         }
+        return null
     }
 
     // ---------- Protection anti-désinstallation ----------
@@ -211,6 +245,7 @@ class ShieldService : AccessibilityService() {
 
     companion object {
         @Volatile var running = false
+        const val GRACE_MS = 6000L
 
         fun isEnabled(c: Context): Boolean {
             val enabled = Settings.Secure.getString(
