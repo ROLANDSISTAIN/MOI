@@ -12,6 +12,7 @@ enum class Section(
     val tagLabel: String = "Catégorie",
     val hasDate: Boolean = false,
     val hasPhoto: Boolean = false,
+    val hasAudio: Boolean = false,
     val hasDue: Boolean = false,
     val dueLabel: String = "Échéance",
     val hasSteps: Boolean = false,
@@ -94,10 +95,16 @@ enum class Section(
         hasDate = true, hasPhoto = true,
         empty = "Garde tes meilleurs souvenirs, avec une photo et une date.",
     ),
+    JOURNAL(
+        "journal", "Journal vocal", "🎙️", "Les jours hors routine, ce qui m'arrive de fort",
+        "Titre (ex : Journée spéciale)", "Note (facultative)",
+        hasDate = true, hasAudio = true,
+        empty = "Enregistre-toi quand la journée sort de la routine ou quand quelque chose de fort arrive.",
+    ),
     LETTRES(
-        "lettres", "Lettres à moi-même", "✉️", "Relis-les dans les moments faibles",
+        "lettres", "Lettres à moi-même", "✉️", "Le Bouclier te les montre dans les moments faibles",
         "Titre", "Ma lettre",
-        empty = "Écris à l'homme qui sera tenté. Relis ta lettre quand la vague monte.",
+        empty = "Écris à l'homme qui sera tenté. Le Bouclier lui lira ta lettre.",
     ),
     CAPSULES(
         "capsules", "Capsule temporelle", "⏳", "Des lettres à ouvrir dans le futur",

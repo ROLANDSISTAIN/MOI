@@ -41,7 +41,7 @@ import com.roland.moi.data.Section
  * leurs données restent enregistrées et sauvegardées.
  */
 val VISIBLE_SECTIONS = listOf(
-    Section.VISION, Section.BUTS, Section.FOI, Section.DECISIONS,
+    Section.JOURNAL, Section.VISION, Section.BUTS, Section.FOI, Section.DECISIONS,
     Section.LECONS, Section.REALISATIONS, Section.LETTRES, Section.LIVRES,
 )
 

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
@@ -52,7 +53,7 @@ import com.roland.moi.run.RunTracker
 
 /** Onglet « Aujourd'hui » : l'essentiel de la journée, d'un coup d'œil. */
 @Composable
-fun HomeScreen(d: AppData, nav: Nav, onTab: (Int) -> Unit) {
+fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
     val now = System.currentTimeMillis()
     val today = Dates.dayKey()
     val todayQuote = Quotes.today(d)
@@ -87,50 +88,20 @@ fun HomeScreen(d: AppData, nav: Nav, onTab: (Int) -> Unit) {
 
         // ---- Liberté ----
         HeroCard(Modifier.clickable { onTab(1) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Shield, null, tint = if (shieldOn) Success else Neon, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (shieldOn) "Bouclier actif" else "Bouclier désactivé", color = if (shieldOn) Success else Neon, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("$libDays", color = TextMain, fontSize = 64.sp, fontFamily = Display, fontWeight = FontWeight.Bold, lineHeight = 66.sp)
+                Text("$libDays", color = TextMain, fontSize = 34.sp, fontFamily = Display, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
                 Spacer(Modifier.width(8.dp))
                 Text(if (libDays > 1) "jours de liberté" else "jour de liberté", color = AccentSoft, fontSize = 16.sp,
                     fontFamily = Display, modifier = Modifier.padding(bottom = 10.dp))
             }
             Spacer(Modifier.height(12.dp))
             NeonButton("Je suis tenté", Modifier.fillMaxWidth()) { nav.go(Route.Sos) }
-        }
-
-        // ---- Habitudes du jour ----
-        Card {
-            val doneCount = d.habits.count { today in it.done }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionLabel("Mes habitudes") }
-                Text("$doneCount/${d.habits.size}", color = AccentSoft, fontSize = 13.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(12.dp))
-                Text("Tout voir", color = TextDim, fontSize = 12.sp, modifier = Modifier.clickable { nav.go(Route.Habits) }.padding(4.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            if (d.habits.isNotEmpty()) {
-                LinearProgressIndicator(
-                    progress = { doneCount.toFloat() / d.habits.size },
-                    modifier = Modifier.fillMaxWidth().height(4.dp), color = Accent, trackColor = Surface2, drawStopIndicator = {},
-                )
-                Spacer(Modifier.height(6.dp))
-            }
-            d.habits.forEach { h ->
-                val done = today in h.done
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Store.toggleHabit(h.id) }.padding(vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(24.dp).clip(CircleShape)
-                            .background(if (done) Accent else Surface2)
-                            .border(1.5.dp, if (done) Accent else Line, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { if (done) Text("✓", color = OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.width(12.dp))
-                    Text(h.name, color = if (done) TextDim else TextMain, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(h.emoji, fontSize = 16.sp)
-                }
-            }
         }
 
         // ---- Sport du jour ----
@@ -145,7 +116,11 @@ fun HomeScreen(d: AppData, nav: Nav, onTab: (Int) -> Unit) {
             StatTile("$pompes", "pompes", Modifier.weight(1f).clickable { nav.go(Route.Pushups) }, if (pompes > 0) AccentSoft else TextMain)
             StatTile(if (ventre) "✓" else "–", "séance ventre", Modifier.weight(1f).clickable { nav.go(Route.Ventre) }, if (ventre) Success else TextMain)
         }
-        ListRow(Icons.Outlined.DirectionsRun, "Courir", "Suivi GPS, sans connexion") { nav.go(Route.Run) }
+        val isSaturday = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SATURDAY
+        ListRow(
+            Icons.Outlined.DirectionsRun, "Course",
+            if (isSaturday) "Séance du samedi · suivi GPS" else "Prochaine séance : samedi",
+        ) { nav.go(Route.Run) }
         if (pDay in 1..PushupPlan.DAYS) {
             ListRow(Icons.Outlined.FitnessCenter, "Pompes · jour $pDay", PushupPlan.summary(pDay), "$pDay/30") { nav.go(Route.Pushups) }
         }

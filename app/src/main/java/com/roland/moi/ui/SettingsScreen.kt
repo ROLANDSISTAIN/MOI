@@ -93,6 +93,12 @@ fun SettingsScreen(d: com.roland.moi.data.AppData, nav: Nav, onChangePin: () -> 
     }
 
     Page("Réglages", onBack = { nav.back() }) {
+        ListRow("🛡️", "Le Bouclier", "Message, verset, délai, navigateurs VPN") { nav.go(Route.ShieldSettings) }
+        ListRow(
+            "👑", "Protection anti-désinstallation",
+            if (d.protectOn) "Active" else "Désactivée",
+        ) { nav.go(Route.Protection) }
+
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

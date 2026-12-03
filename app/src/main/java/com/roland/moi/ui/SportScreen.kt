@@ -99,7 +99,8 @@ fun SportScreen(d: AppData, nav: Nav) {
         // ---- Courir ----
         val run by RunTracker.state.collectAsState()
         val courses = d.runs.filter { it.kind == Run.KIND_COURSE }
-        HeroCard(Modifier.clickable { nav.go(Route.Run) }) {
+        val isSaturday = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SATURDAY
+        if (isSaturday || run.status != RunTracker.idle) HeroCard(Modifier.clickable { nav.go(Route.Run) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(if (run.status == RunTracker.idle) "Course" else "Course en cours")

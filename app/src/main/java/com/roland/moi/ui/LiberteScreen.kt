@@ -47,12 +47,13 @@ import com.roland.moi.data.AppData
 import com.roland.moi.data.Dates
 import com.roland.moi.data.Store
 import com.roland.moi.notify.Reminders
+import com.roland.moi.shield.Keywords
 import kotlinx.coroutines.delay
 import java.util.Calendar
 
 
 @Composable
-fun LiberteScreen(d: AppData, nav: Nav, asTab: Boolean = false) {
+fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = false) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
@@ -73,35 +74,31 @@ fun LiberteScreen(d: AppData, nav: Nav, asTab: Boolean = false) {
 
     Page("Liberté", onBack = if (asTab) null else ({ nav.back() })) {
 
-        // ---- Le compteur ----
+        // ---- Le compteur (discret) ----
         Column(
             Modifier.fillMaxWidth()
-                .background(HeroBrush, RoundedCornerShape(22.dp))
-                .border(1.dp, GlowBorder, RoundedCornerShape(22.dp))
-                .padding(20.dp),
+                .background(HeroBrush, RoundedCornerShape(16.dp))
+                .border(1.dp, GlowBorder, RoundedCornerShape(16.dp))
+                .padding(16.dp),
         ) {
-            Text("Jours de liberté", color = TextMain, fontSize = 22.sp, fontFamily = Display)
-            Spacer(Modifier.height(26.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Num("$days", if (days > 1) "Jours" else "Jour")
-                Num("%02d".format((streakMs % DAY_MS) / 3_600_000), "Heures")
-                Num("%02d".format((streakMs / 60_000) % 60), "Minutes")
-                Num("%02d".format((streakMs / 1000) % 60), "Secondes")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("$days", color = TextMain, fontSize = 26.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(if (days > 1) "jours" else "jour", color = AccentSoft, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("${(progress * 100).toInt()} %", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
+                modifier = Modifier.fillMaxWidth().height(4.dp),
                 color = Accent, trackColor = Color.White.copy(alpha = 0.18f), drawStopIndicator = {},
             )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { showGoal = true },
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("Objectif : ${goalName(goal)}  ✎", color = TextMain, fontSize = 14.sp)
-                Text("${(progress * 100).toInt()} %", color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Objectif : ${goalName(goal)}  ✎",
+                color = TextDim, fontSize = 12.sp,
+                modifier = Modifier.clickable { showGoal = true },
+            )
         }
 
         // ---- Actions ----
@@ -129,6 +126,7 @@ fun LiberteScreen(d: AppData, nav: Nav, asTab: Boolean = false) {
                 if (d.pledgeOn) "Chaque jour à ${Dates.time(d.pledgeTime)}" else "Désactivé",
                 trailing = "›",
             ) { if (d.pledgeOn) showReminder = true else pickTime = true }
+            ListRow("🛡️", "Bouclier", if (shieldOn) "Actif" else "Désactivé", trailing = "›") { nav.go(Route.ShieldSettings) }
             ListRow("🌿", "Respiration", "Une minute pour laisser passer la vague", trailing = "›") { nav.go(Route.Breathe) }
             ListRow("💬", "Mes mots", "Ma lettre, mon message, mon verset", trailing = "›") { nav.go(Route.SelfTalk) }
         }

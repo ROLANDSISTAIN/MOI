@@ -4,7 +4,9 @@ import androidx.compose.runtime.mutableStateListOf
 
 sealed class Route {
     data object Liberte : Route()
+    data object ShieldSettings : Route()
     data object Settings : Route()
+    data object Protection : Route()
     data object HabitsEdit : Route()
     data class Section(val key: String) : Route()
     data class EntryView(val id: String) : Route()

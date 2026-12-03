@@ -157,6 +157,7 @@ fun EntryViewScreen(d: AppData, id: String, nav: Nav) {
         }
 
         if (s.hasPhoto && e.photo.isNotBlank()) PhotoBox(e.photo, 260.dp)
+        if (e.audio.isNotBlank()) VoicePlayer(e.audio)
         if (e.tag.isNotBlank()) SectionLabel(e.tag)
         Text(e.title, color = TextMain, fontSize = 26.sp, fontFamily = Display, lineHeight = 32.sp)
         val meta = buildList {
@@ -211,6 +212,7 @@ fun EntryViewScreen(d: AppData, id: String, nav: Nav) {
 
     if (askDelete) ConfirmDialog("Supprimer ?", "« ${e.title} » sera supprimé définitivement.", "Supprimer", { askDelete = false }) {
         Photos.delete(ctx, e.photo)
+        VoiceNotes.delete(ctx, e.audio)
         Store.deleteEntry(e.id)
         nav.back()
     }
@@ -240,6 +242,7 @@ fun EntryEditScreen(d: AppData, key: String, id: String?, nav: Nav) {
     var date by remember { mutableLongStateOf(old?.date ?: if (s.hasDate) System.currentTimeMillis() else 0L) }
     var due by remember { mutableLongStateOf(old?.dueDate ?: if (s == Section.CAPSULES) Dates.addDays(System.currentTimeMillis(), 365) else 0L) }
     var photo by remember { mutableStateOf(old?.photo ?: "") }
+    var audio by remember { mutableStateOf(old?.audio ?: "") }
     val steps = remember { mutableStateListOf<Step>().apply { addAll(old?.steps ?: emptyList()) } }
     var newStep by remember { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
@@ -287,6 +290,14 @@ fun EntryEditScreen(d: AppData, key: String, id: String?, nav: Nav) {
             }
         }
 
+        if (s.hasAudio) {
+            VoiceRecorder(audio) { name ->
+                if (audio != old?.audio) VoiceNotes.delete(ctx, audio)
+                audio = name
+            }
+            if (audio.isNotBlank()) VoicePlayer(audio)
+        }
+
         if (s.hasSteps) {
             SectionLabel("Étapes")
             steps.forEachIndexed { i, st ->
@@ -307,11 +318,12 @@ fun EntryEditScreen(d: AppData, key: String, id: String?, nav: Nav) {
                 color = TextDim, fontSize = 12.sp, lineHeight = 17.sp)
         }
 
-        PrimaryButton("Enregistrer", Modifier.fillMaxWidth(), enabled = title.isNotBlank() || text.isNotBlank()) {
+        PrimaryButton("Enregistrer", Modifier.fillMaxWidth(), enabled = title.isNotBlank() || text.isNotBlank() || audio.isNotBlank()) {
             if (old != null && old.photo != photo) Photos.delete(ctx, old.photo)
+            if (old != null && old.audio != audio) VoiceNotes.delete(ctx, old.audio)
             val e = (old ?: Entry(id = Store.newId(), section = s.key)).copy(
-                title = title.trim().ifBlank { text.trim().take(40) },
-                text = text.trim(), tag = tag, date = date, dueDate = due, photo = photo, steps = steps.toList(),
+                title = title.trim().ifBlank { text.trim().take(40).ifBlank { Dates.longDate(date) } },
+                text = text.trim(), tag = tag, date = date, dueDate = due, photo = photo, audio = audio, steps = steps.toList(),
             ).let { e ->
                 // Un livre passé en « Lu » garde la date de fin de lecture (pour « Mon année »)
                 if (s == Section.LIVRES) {

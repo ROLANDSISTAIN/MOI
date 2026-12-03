@@ -24,6 +24,7 @@ data class Entry(
     val done: Boolean = false,
     val doneDate: Long = 0L,
     val photo: String = "",
+    val audio: String = "",
     val steps: List<Step> = emptyList(),
     val created: Long = System.currentTimeMillis(),
 )
@@ -152,7 +153,7 @@ data class AppData(
         put("entries", arr(entries) { e ->
             JSONObject().put("id", e.id).put("section", e.section).put("title", e.title).put("text", e.text)
                 .put("tag", e.tag).put("date", e.date).put("dueDate", e.dueDate).put("done", e.done)
-                .put("doneDate", e.doneDate).put("photo", e.photo).put("created", e.created)
+                .put("doneDate", e.doneDate).put("photo", e.photo).put("audio", e.audio).put("created", e.created)
                 .put("steps", arr(e.steps) { s -> JSONObject().put("text", s.text).put("done", s.done) })
         })
         put("habits", arr(habits) { h ->
@@ -241,7 +242,7 @@ data class AppData(
                         id = e.getString("id"), section = e.optString("section"), title = e.optString("title"),
                         text = e.optString("text"), tag = e.optString("tag"), date = e.optLong("date"),
                         dueDate = e.optLong("dueDate"), done = e.optBoolean("done"), doneDate = e.optLong("doneDate"),
-                        photo = e.optString("photo"), created = e.optLong("created"),
+                        photo = e.optString("photo"), audio = e.optString("audio"), created = e.optLong("created"),
                         steps = list(e, "steps") { s -> Step(s.optString("text"), s.optBoolean("done")) },
                     )
                 },

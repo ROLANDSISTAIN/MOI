@@ -117,7 +117,7 @@ fun YearScreen(d: AppData, year: Int, nav: Nav) {
             Text("${s.trackedDays} jours vécus avec MOI", color = TextDim, fontSize = 13.sp)
         }
 
-        Big("🛡️", "${s.libertyDays}", "jours de liberté", "Plus longue série : ${s.bestLiberty} jours")
+        Big("🛡️", "${s.libertyDays}", "jours de liberté", "Plus longue série : ${s.bestLiberty} jours · ${s.temptations} tentations repoussées par le Bouclier")
         Big(
             "💪", "${s.pompes}", "pompes",
             "${s.corde} min de corde à sauter · ${s.sessions} séances sur ${s.sportDays} jours" +
