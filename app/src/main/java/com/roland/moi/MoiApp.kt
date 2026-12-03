@@ -9,6 +9,7 @@ class MoiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        com.roland.moi.ui.Palette.load(this)
         Reminders.createChannel(this)
         Reminders.scheduleAll(this)
         BackupWorker.schedulePeriodic(this)

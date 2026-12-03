@@ -57,6 +57,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // Rien de MOI n'apparaît dans les captures ni dans les apps récentes
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        Palette.load(this)
         hasPin = PinManager.hasPin(this)
         openRunIfAsked(intent)
         setContent { MoiTheme { Root() } }

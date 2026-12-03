@@ -98,7 +98,7 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(4.dp),
-                color = Accent, trackColor = Color.White.copy(alpha = 0.18f), drawStopIndicator = {},
+                color = Accent, trackColor = Line, drawStopIndicator = {},
             )
             Spacer(Modifier.height(8.dp))
             Text(

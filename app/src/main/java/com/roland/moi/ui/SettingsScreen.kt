@@ -93,6 +93,25 @@ fun SettingsScreen(d: com.roland.moi.data.AppData, nav: Nav, onChangePin: () -> 
     }
 
     Page("Réglages", onBack = { nav.back() }) {
+        Card {
+            SectionLabel("Affichage")
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (Palette.light) "Thème clair" else "Thème sombre", color = TextMain, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = Palette.light,
+                    onCheckedChange = { Palette.setLight(ctx, it) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = OnAccent, checkedTrackColor = Accent),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Taille du texte", color = TextMain, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Normal" to 1.0f, "Grand" to 1.15f, "Très grand" to 1.3f).forEach { (label, v) ->
+                    GhostButton(label, Modifier.weight(1f), color = if (Palette.textScale == v) Accent else TextMain) { Palette.setTextScale(ctx, v) }
+                }
+            }
+        }
         ListRow("🛡️", "Le Bouclier", "Message, verset, délai, navigateurs VPN") { nav.go(Route.ShieldSettings) }
         ListRow(
             "👑", "Protection anti-désinstallation",
