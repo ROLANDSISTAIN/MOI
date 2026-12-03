@@ -87,7 +87,14 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
                 Text(if (days > 1) "jours" else "jour", color = AccentSoft, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text("${(progress * 100).toInt()} %", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Num("$days", if (days > 1) "Jours" else "Jour")
+                Num("%02d".format((streakMs % DAY_MS) / 3_600_000), "Heures")
+                Num("%02d".format((streakMs / 60_000) % 60), "Minutes")
+                Num("%02d".format((streakMs / 1000) % 60), "Secondes")
+            }
+            Spacer(Modifier.height(14.dp))
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(4.dp),
