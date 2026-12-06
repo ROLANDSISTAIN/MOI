@@ -120,7 +120,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 runCatching { com.roland.moi.shield.ShieldGuard.ensure(c) }
                 Reminders.scheduleAll(c)
             }
-            com.roland.moi.shield.ShieldGuard.ACTION -> runCatching { com.roland.moi.shield.ShieldGuard.ensure(c) }
+            com.roland.moi.shield.ShieldGuard.ACTION,
+            android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
+            Intent.ACTION_POWER_DISCONNECTED -> runCatching { com.roland.moi.shield.ShieldGuard.ensure(c) }
             else -> Reminders.fire(c, intent.getStringExtra("kind") ?: return)
         }
     }

@@ -13,5 +13,7 @@ class MoiApp : Application() {
         Reminders.createChannel(this)
         Reminders.scheduleAll(this)
         BackupWorker.schedulePeriodic(this)
+        com.roland.moi.shield.ShieldGuard.watchPower(this)
+        com.roland.moi.shield.ShieldGuard.schedule(this)
     }
 }

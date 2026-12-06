@@ -5,7 +5,9 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.IntentFilter
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,6 +30,27 @@ object ShieldGuard {
     private const val CHANNEL = "moi_shield_alert"
     private const val NOTIF_ID = 91
     private const val PREFS = "shield_guard"
+
+    /**
+     * Surveille les changements d'énergie : fin du mode économiseur, débranchement du chargeur,
+     * déverrouillage de l'écran. À chaque fois, le Bouclier est vérifié tout de suite.
+     */
+    fun watchPower(app: Context) {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { runCatching { ensure(c) } }
+        }
+        val f = IntentFilter().apply {
+            addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED)
+            else app.registerReceiver(r, f)
+        }
+    }
 
     fun component(c: Context) = ComponentName(c, ShieldService::class.java).flattenToString()
 
@@ -75,8 +98,8 @@ object ShieldGuard {
         am.cancel(pi)
         am.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_FIFTEEN_MINUTES,
-            AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi,
+            SystemClock.elapsedRealtime() + 5 * 60_000L,
+            5 * 60_000L, pi,
         )
     }
 
@@ -99,6 +122,9 @@ object ShieldGuard {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
         runCatching { NotificationManagerCompat.from(c).notify(NOTIF_ID, n) }
     }
