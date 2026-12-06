@@ -57,6 +57,7 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    var showFall by remember { mutableStateOf(false) }
     var showPledge by remember { mutableStateOf(false) }
     var showGoal by remember { mutableStateOf(false) }
     var showReminder by remember { mutableStateOf(false) }
@@ -113,7 +114,14 @@ fun LiberteScreen(d: AppData, shieldOn: Boolean, nav: Nav, asTab: Boolean = fals
             ActionTile(if (pledged) "✓" else "✋", if (pledged) "Engagé" else "Engagement", Modifier.weight(1f), highlight = pledged) {
                 showPledge = true
             }
+            ActionTile("↺", "J'ai chuté", Modifier.weight(1f)) { showFall = true }
         }
+
+        if (showFall) ConfirmDialog(
+            "Tu as chuté ?",
+            "Le compteur repart à zéro. Ton meilleur score est gardé. Relève-toi et continue.",
+            "Remettre à zéro", { showFall = false },
+        ) { Store.resetStreak(); showFall = false }
 
         // ---- Bouton panique ----
         Row(

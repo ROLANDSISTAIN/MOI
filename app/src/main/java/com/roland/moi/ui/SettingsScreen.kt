@@ -96,13 +96,11 @@ fun SettingsScreen(d: com.roland.moi.data.AppData, nav: Nav, onChangePin: () -> 
         Card {
             SectionLabel("Affichage")
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (Palette.light) "Thème clair" else "Thème sombre", color = TextMain, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = Palette.light,
-                    onCheckedChange = { Palette.setLight(ctx, it) },
-                    colors = SwitchDefaults.colors(checkedThumbColor = OnAccent, checkedTrackColor = Accent),
-                )
+            Text("Couleur de l'application", color = TextMain, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                THEMES.forEachIndexed { i, th ->
+                    GhostButton(th.name, Modifier.weight(1f), color = if (Palette.index == i) Accent else TextMain) { Palette.setTheme(ctx, i) }
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text("Taille du texte", color = TextMain, fontSize = 15.sp)

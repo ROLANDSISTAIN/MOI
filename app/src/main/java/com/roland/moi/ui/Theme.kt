@@ -15,10 +15,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
@@ -36,22 +36,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roland.moi.R
 
-// ---------- Palette 2026 : noir profond (ou clair), bleu électrique, rouge néon ----------
-/** Thème choisi dans Réglages. Les couleurs lisent cet état : tout l'écran se met à jour. */
+// ---------- Thèmes de couleur : tous colorés, au choix dans Réglages ----------
+class Theme(
+    val name: String, val bg: Long, val s1: Long, val s2: Long, val line: Long,
+    val accent: Long, val soft: Long, val text: Long, val dim: Long, val success: Long,
+    val heroA: Long, val heroB: Long,
+)
+
+val THEMES = listOf(
+    Theme("Émeraude", 0xFF06302E, 0xFF0D4540, 0xFF145A52, 0xFF1F7468, 0xFFFF6B57, 0xFFFFB199, 0xFFF2FFF9, 0xFF9FD1C3, 0xFF7CF2C0, 0xFF0F6B5E, 0xFF0A3F3A),
+    Theme("Océan", 0xFF0B1240, 0xFF16206B, 0xFF1F2C8A, 0xFF3345B0, 0xFFFF4FA3, 0xFFFFA6D2, 0xFFF3F6FF, 0xFFA3B0F0, 0xFF5BF0B5, 0xFF3A2AA8, 0xFF121A6B),
+    Theme("Rubis", 0xFF35081F, 0xFF4D0F2E, 0xFF671742, 0xFF8A2A5C, 0xFFF2551D, 0xFFFFB07A, 0xFFFFF4F8, 0xFFE0A3BE, 0xFF7CF2C0, 0xFF9B1F5B, 0xFF4A0B2B),
+)
+
+/** Le thème choisi. Les couleurs lisent cet état : tout l'écran se met à jour. */
 object Palette {
-    var light by mutableStateOf(false)
+    var index by mutableIntStateOf(0)
     var textScale by mutableFloatStateOf(1.15f)
     private const val PREFS = "moi_ui"
+    val current: Theme get() = THEMES[index.coerceIn(0, THEMES.lastIndex)]
 
     fun load(c: Context) {
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        light = p.getBoolean("light", false)
+        index = p.getInt("theme", 0)
         textScale = p.getFloat("textScale", 1.15f)
     }
 
-    fun setLight(c: Context, on: Boolean) {
-        light = on
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("light", on).apply()
+    fun setTheme(c: Context, i: Int) {
+        index = i
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("theme", i).apply()
     }
 
     fun setTextScale(c: Context, v: Float) {
@@ -60,32 +73,24 @@ object Palette {
     }
 }
 
-val Black: Color get() = if (Palette.light) Color(0xFFF6F7FB) else Color(0xFF000000)
-val Surface1: Color get() = if (Palette.light) Color(0xFFFFFFFF) else Color(0xFF0C0D11)
-val Surface2: Color get() = if (Palette.light) Color(0xFFEBEEF4) else Color(0xFF15171D)
-val Line: Color get() = if (Palette.light) Color(0xFFD5D9E3) else Color(0xFF22252E)
-val Accent = Color(0xFF007BFF)          // bleu électrique
-val AccentSoft: Color get() = if (Palette.light) Color(0xFF0A5FD0) else Color(0xFF4DA3FF)
-val Neon = Color(0xFFFF073A)            // rouge néon
-val TextMain: Color get() = if (Palette.light) Color(0xFF0E1118) else Color(0xFFF4F6FA)
-val TextDim: Color get() = if (Palette.light) Color(0xFF515868) else Color(0xFF8A90A0)
+val Black: Color get() = Color(Palette.current.bg)
+val Surface1: Color get() = Color(Palette.current.s1)
+val Surface2: Color get() = Color(Palette.current.s2)
+val Line: Color get() = Color(Palette.current.line)
+val Accent: Color get() = Color(Palette.current.accent)
+val AccentSoft: Color get() = Color(Palette.current.soft)
+val Neon = Color(0xFFFF073A)            // rouge néon (urgence)
+val TextMain: Color get() = Color(Palette.current.text)
+val TextDim: Color get() = Color(Palette.current.dim)
 val Danger = Neon
 val OnAccent = Color.White
-val Success: Color get() = if (Palette.light) Color(0xFF0E9F6E) else Color(0xFF22D39A)
+val Success: Color get() = Color(Palette.current.success)
 
-/** Dégradé « néon » utilisé pour les cartes mises en avant. */
-val HeroBrush: Brush get() = if (Palette.light)
-    Brush.linearGradient(listOf(Color(0xFFD6E6FF), Color(0xFFEEF4FF)))
-else Brush.linearGradient(listOf(Color(0xFF0A2A5E), Color(0xFF050B1A)))
-val GlowBorder = Brush.linearGradient(listOf(Accent, Color(0xFF7A3CFF), Neon))
+/** Dégradé des cartes mises en avant. */
+val HeroBrush: Brush get() = Brush.linearGradient(listOf(Color(Palette.current.heroA), Color(Palette.current.heroB)))
+val GlowBorder: Brush get() = Brush.linearGradient(listOf(Accent, AccentSoft, Neon))
 
-private fun scheme() = if (Palette.light) lightColorScheme(
-    primary = Accent, onPrimary = Color.White, secondary = AccentSoft, tertiary = Neon,
-    background = Black, onBackground = TextMain, surface = Surface1, onSurface = TextMain,
-    surfaceVariant = Surface2, onSurfaceVariant = TextDim,
-    surfaceContainerHigh = Surface1, surfaceContainerHighest = Surface2,
-    outline = Line, error = Neon,
-) else darkColorScheme(
+private fun scheme() = darkColorScheme(
     primary = Accent, onPrimary = Color.White, secondary = AccentSoft, tertiary = Neon,
     background = Black, onBackground = TextMain, surface = Surface1, onSurface = TextMain,
     surfaceVariant = Surface2, onSurfaceVariant = TextDim,

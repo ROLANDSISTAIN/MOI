@@ -97,6 +97,11 @@ object Store {
 
     // ---------- Liberté ----------
 
+    /** « J'ai chuté » : remet le compteur à zéro, en gardant le meilleur score. */
+    fun resetStreak() = update {
+        it.copy(bestStreakMs = maxOf(it.bestStreakMs, currentStreakMs(it)), streakStart = System.currentTimeMillis())
+    }
+
     fun currentStreakMs(d: AppData = _data.value) = System.currentTimeMillis() - d.streakStart
 
     fun recordTemptation() = update { it.copy(temptations = (it.temptations + System.currentTimeMillis()).takeLast(2000)) }
