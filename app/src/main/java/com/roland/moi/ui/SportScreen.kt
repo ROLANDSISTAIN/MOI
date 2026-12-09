@@ -99,8 +99,7 @@ fun SportScreen(d: AppData, nav: Nav) {
         // ---- Courir ----
         val run by RunTracker.state.collectAsState()
         val courses = d.runs.filter { it.kind == Run.KIND_COURSE }
-        val isSaturday = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SATURDAY
-        if (isSaturday || run.status != RunTracker.idle) HeroCard(Modifier.clickable { nav.go(Route.Run) }) {
+        if (run.status != RunTracker.idle) HeroCard(Modifier.clickable { nav.go(Route.Run) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(if (run.status == RunTracker.idle) "Course" else "Course en cours")
@@ -124,11 +123,12 @@ fun SportScreen(d: AppData, nav: Nav) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("$todayPompes", "pompes aujourd'hui", Modifier.weight(1f))
             StatTile("$todayCorde min", "corde aujourd'hui", Modifier.weight(1f))
-            StatTile("$streak", "jours d'affilée", Modifier.weight(1f), AccentSoft)
+            StatTile(RunTracker.km(courses.filter { it.date >= weekStart }.sumOf { it.km }), "km cette semaine", Modifier.weight(1f).clickable { nav.go(Route.Run) }, AccentSoft)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GhostButton("+ Pompes", Modifier.weight(1f)) { adding = Run.KIND_POMPES }
             GhostButton("+ Corde", Modifier.weight(1f)) { adding = Run.KIND_CORDE }
+            GhostButton("🏃 Jogging", Modifier.weight(1f)) { nav.go(Route.Run) }
         }
 
         // ---- Programmes ----
