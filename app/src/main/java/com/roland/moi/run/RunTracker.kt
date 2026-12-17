@@ -164,7 +164,7 @@ object RunTracker {
             val d = prev.distanceTo(loc).toDouble()
             val dt = ((loc.elapsedRealtimeNanos - prev.elapsedRealtimeNanos) / 1e9).coerceAtLeast(0.5)
             // On ignore les petits déplacements dus à l'imprécision du GPS
-            if (d < maxOf(MIN_STEP_M, minOf(acc * 0.5, 15f).toDouble())) {
+            if (d < maxOf(MIN_STEP_M, minOf(acc * 0.5f, 15f).toDouble())) {
                 _state.value = s.copy(accuracy = acc, gpsReady = true)
                 return 0
             }
