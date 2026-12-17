@@ -64,12 +64,14 @@ object RunTracker {
     val state: StateFlow<RunState> = _state.asStateFlow()
 
     private var last: Location? = null
+    private var rejected = 0
+    private var lastSave = 0L
 
     val idle = RunState.Status.IDLE
 
     // Filtres anti-sauts du GPS (adaptés aux téléphones au GPS moins précis)
-    const val MAX_ACCURACY_M = 50f
-    private const val MIN_STEP_M = 5.0
+    const val MAX_ACCURACY_M = 60f
+    private const val MIN_STEP_M = 4.0
     private const val MAX_SPEED_MS = 9.0   // ~32 km/h : au-delà, c'est un saut du GPS
 
     fun onSatellites(used: Int, seen: Int) {
@@ -82,10 +84,15 @@ object RunTracker {
 
     fun start(ctx: Context) {
         last = null
+        rejected = 0
+        appCtx = ctx.applicationContext
+        clearSaved(ctx)
         val now = SystemClock.elapsedRealtime()
         _state.value = RunState(status = RunState.Status.RUNNING, resumedAt = now, startedAt = System.currentTimeMillis())
         ContextCompat.startForegroundService(ctx, Intent(ctx, RunService::class.java))
     }
+
+    private var appCtx: Context? = null
 
     fun pause() {
         val s = _state.value
@@ -107,6 +114,7 @@ object RunTracker {
         if (s.status == RunState.Status.IDLE || s.status == RunState.Status.FINISHED) return
         val now = SystemClock.elapsedRealtime()
         _state.value = s.copy(status = RunState.Status.FINISHED, activeMs = s.elapsedMs(now), resumedAt = 0L)
+        persist(ctx, force = true)
         ctx.stopService(Intent(ctx, RunService::class.java))
     }
 
@@ -122,15 +130,18 @@ object RunTracker {
             )
         )
         _state.value = RunState()
+        clearSaved(appCtx)
     }
 
     fun discard(ctx: Context) {
         ctx.stopService(Intent(ctx, RunService::class.java))
         _state.value = RunState()
+        clearSaved(ctx)
     }
 
     /** Appelé par le service à chaque position. Renvoie le nombre de km franchis à annoncer (0 sinon). */
-    fun onLocation(loc: Location): Int {
+    fun onLocation(loc: Location, ctx: Context): Int {
+        appCtx = ctx.applicationContext
         val s0 = _state.value
         val acc = if (loc.hasAccuracy()) loc.accuracy else 999f
         val s = s0.copy(lastFixAt = SystemClock.elapsedRealtime(), error = "")
@@ -153,14 +164,18 @@ object RunTracker {
             val d = prev.distanceTo(loc).toDouble()
             val dt = ((loc.elapsedRealtimeNanos - prev.elapsedRealtimeNanos) / 1e9).coerceAtLeast(0.5)
             // On ignore les petits déplacements dus à l'imprécision du GPS
-            if (d < maxOf(MIN_STEP_M, acc * 0.6)) {
+            if (d < maxOf(MIN_STEP_M, minOf(acc * 0.5, 15f).toDouble())) {
                 _state.value = s.copy(accuracy = acc, gpsReady = true)
                 return 0
             }
             if (d / dt > MAX_SPEED_MS) {
+                // Saut du GPS : on ignore, mais si ça dure c'est le point de départ qui était faux
+                rejected++
+                if (rejected >= 4) { last = loc; rejected = 0 }
                 _state.value = s.copy(accuracy = acc, gpsReady = true)
                 return 0
             }
+            rejected = 0
             meters += d
             points = points + p
             last = loc
@@ -174,7 +189,50 @@ object RunTracker {
             points = points, meters = meters, accuracy = acc, gpsReady = true, recent = recent,
             kmAnnounced = maxOf(s.kmAnnounced, km),
         )
+        persist(ctx)
         return announce
+    }
+
+    // ---------- Sauvegarde : la course survit si Android ferme l'app ----------
+
+    private const val PREFS = "moi_run_live"
+
+    private fun persist(ctx: Context, force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastSave < 3000) return
+        lastSave = now
+        val s = _state.value
+        runCatching {
+            ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("status", s.status.name)
+                .putFloat("meters", s.meters.toFloat())
+                .putLong("activeMs", s.elapsedMs(now))
+                .putLong("startedAt", s.startedAt)
+                .putInt("kmAnnounced", s.kmAnnounced)
+                .putString("track", encode(s.points))
+                .apply()
+        }
+    }
+
+    private fun clearSaved(ctx: Context? = appCtx) {
+        runCatching { ctx?.applicationContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.clear()?.apply() }
+    }
+
+    /** Au démarrage de l'app : retrouve une course interrompue et la propose en « terminée ». */
+    fun restore(ctx: Context) {
+        appCtx = ctx.applicationContext
+        if (_state.value.status != RunState.Status.IDLE) return
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val st = p.getString("status", null) ?: return
+        if (st == RunState.Status.IDLE.name) return
+        val meters = p.getFloat("meters", 0f).toDouble()
+        val active = p.getLong("activeMs", 0L)
+        if (meters <= 0.0 && active < 10_000) { clearSaved(ctx); return }
+        _state.value = RunState(
+            status = RunState.Status.FINISHED, points = decode(p.getString("track", "") ?: ""),
+            meters = meters, activeMs = active, kmAnnounced = p.getInt("kmAnnounced", 0),
+            startedAt = p.getLong("startedAt", 0L),
+        )
     }
 
     // ---------- Tracé : stockage compact ----------

@@ -94,7 +94,7 @@ private fun RunStart(d: AppData, ctx: Context) {
     var gpsOn by remember { mutableStateOf(gpsEnabled(ctx)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         hasPerm = res[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        if (hasPerm && gpsEnabled(ctx)) RunTracker.start(ctx)
+        if (hasPerm && gpsEnabled(ctx)) { askNoBatteryLimit(ctx); RunTracker.start(ctx) }
     }
     LaunchedEffect(Unit) { while (true) { delay(2000); gpsOn = gpsEnabled(ctx); hasPerm = hasLocation(ctx) } }
 
@@ -117,7 +117,7 @@ private fun RunStart(d: AppData, ctx: Context) {
                         when {
                             !hasLocation(ctx) -> ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                             !gpsEnabled(ctx) -> ctx.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            else -> RunTracker.start(ctx)
+                            else -> { askNoBatteryLimit(ctx); RunTracker.start(ctx) }
                         }
                     },
                 contentAlignment = Alignment.Center,
@@ -391,6 +391,20 @@ private fun Tip(text: String) {
         Text("•", color = AccentSoft, fontSize = 14.sp)
         Spacer(Modifier.width(8.dp))
         Text(text, color = TextMain, fontSize = 14.sp, lineHeight = 20.sp)
+    }
+}
+
+/** Sur Tecno/Xiaomi etc., l'économiseur coupe le GPS écran éteint : on demande l'exemption. */
+@android.annotation.SuppressLint("BatteryLife")
+private fun askNoBatteryLimit(ctx: Context) {
+    runCatching {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (!pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
+            ctx.startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    .setData(android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
     }
 }
 

@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,8 +54,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Rien de MOI n'apparaît dans les captures ni dans les apps récentes
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         Palette.load(this)
         hasPin = PinManager.hasPin(this)
         openRunIfAsked(intent)
