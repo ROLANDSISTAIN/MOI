@@ -172,7 +172,7 @@ private fun RunLive(s: RunState, ctx: Context) {
             append("${s.satsSeen} satellites vus, ${s.satsUsed} utilisés")
             if (s.lastFixAt > 0 && s.accuracy < 900) append(" · précision ±${s.accuracy.toInt()} m")
         }
-        InfoRow(Icons.Outlined.GpsNotFixed, "Recherche du signal GPS…", "$details. Reste à découvert, loin des murs. La distance démarre dès que la précision passe sous ${RunTracker.MAX_ACCURACY_M.toInt()} m.", AccentSoft)
+        InfoRow(Icons.Outlined.GpsNotFixed, "Recherche du signal GPS…", "$details. La distance démarre dès qu'une position correcte arrive (GPS ou Internet).", AccentSoft)
     }
 
     HeroCard {
@@ -436,13 +436,14 @@ private fun GpsProbe() {
             }
         }
         runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, android.os.Looper.getMainLooper()) }
+        runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000L, 0f, listener, android.os.Looper.getMainLooper()) }
         runCatching { lm.registerGnssStatusCallback(cb, android.os.Handler(android.os.Looper.getMainLooper())) }
         onDispose {
             runCatching { lm.removeUpdates(listener) }
             runCatching { lm.unregisterGnssStatusCallback(cb) }
         }
     }
-    val good = acc in 0f..RunTracker.MAX_ACCURACY_M
+    val good = acc in 0f..RunTracker.MAX_NET_ACCURACY_M
     val (title, color) = when {
         good && acc <= 15f -> "Signal GPS excellent" to Success
         good -> "Signal GPS correct" to Success
@@ -452,7 +453,7 @@ private fun GpsProbe() {
     val text = buildString {
         append("$seen satellites vus, $used utilisés")
         if (acc > 0 && acc < 900) append(" · précision ±${acc.toInt()} m")
-        if (!good) append(". Attends dehors, à découvert, que le signal devienne correct avant de démarrer.")
+        if (!good) append(". Tu peux démarrer quand même : la position par Internet prend le relais et le GPS s'affine en route.")
         else append(". Tu peux démarrer.")
     }
     InfoRow(if (good) Icons.Outlined.GpsFixed else Icons.Outlined.GpsNotFixed, title, text, color)

@@ -68,8 +68,12 @@ class RunService : Service(), LocationListener {
             lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
             var ok = false
             // GPS d'abord ; le fournisseur « fusionné » ou réseau aide à trouver la position plus vite
-            // Uniquement le vrai GPS : les positions « réseau » sautent de plusieurs centaines de mètres
-            val providers = listOf(LocationManager.GPS_PROVIDER)
+            // GPS + position par Wi-Fi/antennes : le réseau donne une position tout de suite, le GPS l'affine ensuite
+            val providers = buildList {
+                add(LocationManager.GPS_PROVIDER)
+                if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
+                add(LocationManager.NETWORK_PROVIDER)
+            }
             for (p in providers) {
                 try {
                     if (lm?.allProviders?.contains(p) == true) {

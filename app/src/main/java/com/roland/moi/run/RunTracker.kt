@@ -65,6 +65,8 @@ object RunTracker {
 
     private var last: Location? = null
     private var rejected = 0
+    private var lastGpsAt = 0L
+    const val MAX_NET_ACCURACY_M = 150f
     private var lastSave = 0L
 
     val idle = RunState.Status.IDLE
@@ -144,12 +146,18 @@ object RunTracker {
         appCtx = ctx.applicationContext
         val s0 = _state.value
         val acc = if (loc.hasAccuracy()) loc.accuracy else 999f
-        val s = s0.copy(lastFixAt = SystemClock.elapsedRealtime(), error = "")
+        val isGps = loc.provider == android.location.LocationManager.GPS_PROVIDER
+        val nowT = SystemClock.elapsedRealtime()
+        if (isGps) lastGpsAt = nowT
+        // Le réseau ne sert que si le GPS n'a pas de signal depuis 10 s
+        if (!isGps && nowT - lastGpsAt < 10_000) return 0
+        val maxAcc = if (isGps) MAX_ACCURACY_M else MAX_NET_ACCURACY_M
+        val s = s0.copy(lastFixAt = nowT, error = "")
         if (s.status != RunState.Status.RUNNING) {
-            _state.value = s.copy(accuracy = acc, gpsReady = s.gpsReady || acc <= MAX_ACCURACY_M)
+            _state.value = s.copy(accuracy = acc, gpsReady = s.gpsReady || acc <= maxAcc)
             return 0
         }
-        if (acc > MAX_ACCURACY_M) {
+        if (acc > maxAcc) {
             _state.value = s.copy(accuracy = acc)
             return 0
         }
@@ -164,7 +172,7 @@ object RunTracker {
             val d = prev.distanceTo(loc).toDouble()
             val dt = ((loc.elapsedRealtimeNanos - prev.elapsedRealtimeNanos) / 1e9).coerceAtLeast(0.5)
             // On ignore les petits déplacements dus à l'imprécision du GPS
-            if (d < maxOf(MIN_STEP_M, minOf(acc * 0.5f, 15f).toDouble())) {
+            if (d < maxOf(MIN_STEP_M, minOf(acc * 0.5f, if (isGps) 15f else 40f).toDouble())) {
                 _state.value = s.copy(accuracy = acc, gpsReady = true)
                 return 0
             }
