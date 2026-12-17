@@ -48,8 +48,6 @@ import com.roland.moi.data.Quotes
 import com.roland.moi.data.Run
 import com.roland.moi.data.Section
 import com.roland.moi.data.Store
-import com.roland.moi.run.RunState
-import com.roland.moi.run.RunTracker
 
 /** Onglet « Aujourd'hui » : l'essentiel de la journée, d'un coup d'œil. */
 @Composable
@@ -61,7 +59,6 @@ fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
     val quote = other ?: todayQuote
     val goals = d.entries.filter { it.section == Section.BUTS.key && !it.done }.take(3)
     val libDays = ((now - d.streakStart) / DAY_MS).toInt()
-    val run by RunTracker.state.collectAsState()
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -69,12 +66,6 @@ fun HomeScreen(d: AppData, shieldOn: Boolean, nav: Nav, onTab: (Int) -> Unit) {
     ) {
         TabHeader("${greeting()}, Roland", Dates.longDate(now)) {
             IconButton(onClick = { nav.go(Route.Settings) }) { Icon(Icons.Outlined.Settings, "Réglages", tint = TextDim) }
-        }
-
-        // ---- Course en cours ----
-        if (run.status != RunState.Status.IDLE) {
-            ListRow(Icons.Outlined.DirectionsRun, if (run.status == RunState.Status.FINISHED) "Course terminée" else "Course en cours",
-                "${RunTracker.km(run.km)} km · appuie pour revenir à la course", tint = Neon) { nav.go(Route.Run) }
         }
 
         // ---- Sauvegarde en retard ----

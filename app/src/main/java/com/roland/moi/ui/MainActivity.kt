@@ -56,23 +56,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         Palette.load(this)
         hasPin = PinManager.hasPin(this)
-        openRunIfAsked(intent)
         setContent { MoiTheme { Root() } }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        openRunIfAsked(intent)
-    }
-
-    /** La notification de course ramène directement à l'écran de la course. */
-    private fun openRunIfAsked(i: android.content.Intent?) {
-        if (i?.getBooleanExtra(OPEN_RUN, false) == true && nav.current != Route.Run) nav.go(Route.Run)
-    }
-
-    companion object {
-        const val OPEN_RUN = "open_run"
-    }
 
     override fun onStart() {
         super.onStart()
@@ -142,8 +128,6 @@ class MainActivity : FragmentActivity() {
         when (val r = nav.current) {
             null -> Tabs(d)
             Route.Liberte -> LiberteScreen(d, shieldOn, nav)
-            Route.Run -> RunScreen(d, nav)
-            is Route.RunView -> RunViewScreen(d, r.id, nav)
             Route.Habits -> HabitsScreen(d, nav)
             Route.ShieldSettings -> ShieldSettingsScreen(d, shieldOn, nav)
             Route.Settings -> SettingsScreen(d, nav, onChangePin = { changingPin = true })

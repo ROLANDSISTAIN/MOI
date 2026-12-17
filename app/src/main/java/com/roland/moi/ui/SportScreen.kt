@@ -1,6 +1,5 @@
 package com.roland.moi.ui
 
-import com.roland.moi.run.RunTracker
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.collectAsState
@@ -69,9 +68,7 @@ fun sessionSummary(r: Run): String = when (r.kind) {
     Run.KIND_POMPES -> "${r.count} pompes" + (if (r.sets > 0) " en ${r.sets} séries" else "") + (if (r.minutes > 0) " · ${r.minutes} min" else "")
     Run.KIND_CORDE -> "${r.minutes} min" + if (r.count > 0) " · ${r.count} sauts" else ""
     Run.KIND_VENTRE -> "${r.minutes} min de fractionné"
-    else -> "%.2f km · ".format(r.km).replace('.', ',') +
-        RunTracker.duration((if (r.seconds > 0) r.seconds else r.minutes * 60).toLong()) +
-        (if (r.km > 0.05) " · " + RunTracker.pace(((if (r.seconds > 0) r.seconds else r.minutes * 60) / r.km).toInt()) + " /km" else "")
+    else -> "%.2f km".format(r.km).replace('.', ',')
 }
 
 @Composable
@@ -96,39 +93,14 @@ fun SportScreen(d: AppData, nav: Nav) {
     ) {
         TabHeader("Sport", "$streak jour${if (streak > 1) "s" else ""} d'affilée")
 
-        // ---- Courir ----
-        val run by RunTracker.state.collectAsState()
-        val courses = d.runs.filter { it.kind == Run.KIND_COURSE }
-        if (run.status != RunTracker.idle) HeroCard(Modifier.clickable { nav.go(Route.Run) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel(if (run.status == RunTracker.idle) "Course" else "Course en cours")
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (run.status == RunTracker.idle) "Courir" else "${RunTracker.km(run.km)} km",
-                        color = TextMain, fontSize = 30.sp, fontFamily = Display, fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "${RunTracker.km(courses.filter { it.date >= weekStart }.sumOf { it.km })} km cette semaine · GPS sans connexion",
-                        color = TextDim, fontSize = 12.sp,
-                    )
-                }
-                Box(Modifier.size(64.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.PlayArrow, "Courir", tint = OnAccent, modifier = Modifier.size(34.dp))
-                }
-            }
-        }
-
         // ---- Aujourd'hui ----
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("$todayPompes", "pompes aujourd'hui", Modifier.weight(1f))
             StatTile("$todayCorde min", "corde aujourd'hui", Modifier.weight(1f))
-            StatTile(RunTracker.km(courses.filter { it.date >= weekStart }.sumOf { it.km }), "km cette semaine", Modifier.weight(1f).clickable { nav.go(Route.Run) }, AccentSoft)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GhostButton("+ Pompes", Modifier.weight(1f)) { adding = Run.KIND_POMPES }
             GhostButton("+ Corde", Modifier.weight(1f)) { adding = Run.KIND_CORDE }
-            GhostButton("🏃 Jogging", Modifier.weight(1f)) { nav.go(Route.Run) }
         }
 
         // ---- Programmes ----
@@ -170,9 +142,6 @@ fun SportScreen(d: AppData, nav: Nav) {
                 }
                 corde.maxByOrNull { it.minutes }?.let {
                     Text("Plus longue séance de corde : ${it.minutes} min (${Dates.shortDate(it.date)})", color = TextMain, fontSize = 14.sp)
-                }
-                courses.maxByOrNull { it.km }?.let {
-                    Text("Plus longue course : ${RunTracker.km(it.km)} km (${Dates.shortDate(it.date)})", color = TextMain, fontSize = 14.sp)
                 }
                 Text("Meilleure série de jours : ${Dates.bestStreak(days)}", color = TextMain, fontSize = 14.sp)
             }
